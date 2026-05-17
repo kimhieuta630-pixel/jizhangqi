@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>极简记账本 Pro</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: rgba(255, 255, 255, 0.88);
+      --card-solid: #ffffff;
+      --text: #16181d;
+      --muted: #7b8190;
+      --line: rgba(20, 24, 31, 0.08);
+      --accent: #111827;
+      --accent-text: #ffffff;
+      --income: #12805c;
+      --expense: #c24135;
+      --soft-income: rgba(18, 128, 92, 0.10);
+      --soft-expense: rgba(194, 65, 53, 0.10);
+      --soft-blue: rgba(60, 90, 180, 0.08);
+      --shadow: 0 16px 40px rgba(24, 32, 56, 0.08);
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0e1014;
+      --card: rgba(25, 28, 35, 0.86);
+      --card-solid: #191c23;
+      --text: #f4f5f7;
+      --muted: #9298a6;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #f4f5f7;
+      --accent-text: #111318;
+      --income: #51d39c;
+      --expense: #ff7a70;
+      --soft-income: rgba(81, 211, 156, 0.12);
+      --soft-expense: rgba(255, 122, 112, 0.12);
+      --soft-blue: rgba(160, 180, 255, 0.09);
+      --shadow: 0 18px 44px rgba(0, 0, 0, 0.32);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(148, 163, 184, 0.22), transparent 34vw),
+        radial-gradient(circle at bottom right, rgba(148, 163, 184, 0.16), transparent 42vw),
+        var(--bg);
+      color: var(--text);
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .app {
+      width: min(100%, 540px);
+      margin: 0 auto;
+      padding: 18px 14px calc(24px + var(--safe-bottom));
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 4px 2px 14px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+    }
+
+    .brand span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      flex: 0 0 auto;
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      display: grid;
+      place-items: center;
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .icon-btn:active,
+    .primary-btn:active,
+    .ghost-btn:active,
+    .pill:active,
+    .tool-btn:active {
+      transform: scale(0.98);
+    }
+
+    .summary-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius-xl);
+      padding: 22px;
+      background: linear-gradient(145deg, var(--card-solid), var(--card));
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+
+    .summary-card::after {
+      content: "";
+      position: absolute;
+      width: 180px;
+      height: 180px;
+      right: -70px;
+      top: -82px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(120, 120, 120, 0.14), transparent);
+      pointer-events: none;
+    }
+
+    .summary-label {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .balance {
+      margin: 0;
+      font-size: clamp(38px, 11vw, 58px);
+      line-height: 1;
+      letter-spacing: -0.07em;
+      font-weight: 850;
+      word-break: break-all;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .mini-card {
+      border: 1px solid var(--line);
+      background: rgba(127, 127, 127, 0.045);
+      border-radius: 18px;
+      padding: 14px;
+      min-width: 0;
+    }
+
+    .mini-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .mini-card strong {
+      display: block;
+      font-size: 20px;
+      letter-spacing: -0.04em;
+      overflow-wrap: anywhere;
+    }
+
+    .income { color: var(--income); }
+    .expense { color: var(--expense); }
+
+    .tools-toggle {
+      margin-top: 14px;
+      border-radius: var(--radius-xl);
+      background: var(--card);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(18px);
+    }
+
+    .tools-toggle > summary {
+      height: 52px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 850;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .tools-toggle > summary::after {
+      content: "展开";
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .tools-toggle[open] > summary::after {
+      content: "收起";
+    }
+
+    .tools-toggle > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .tools-content {
+      display: grid;
+      gap: 12px;
+      padding: 0 12px 12px;
+    }
+
+    .tools-content .panel {
+      margin-top: 0;
+      box-shadow: none;
+      background: rgba(127, 127, 127, 0.035);
+    }
+
+    .panel {
+      margin-top: 14px;
+      border-radius: var(--radius-xl);
+      padding: 16px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 12px;
+    }
+
+    .panel-title h2 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .panel-title small {
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .form {
+      display: grid;
+      gap: 10px;
+    }
+
+    .type-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(127, 127, 127, 0.08);
+      border: 1px solid var(--line);
+    }
+
+    .pill {
+      height: 40px;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 750;
+      transition: all 0.18s ease;
+    }
+
+    .pill.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      color: var(--muted);
+      font-size: 12px;
+      padding-left: 2px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.42);
+      color: var(--text);
+      outline: 0;
+      padding: 12px 13px;
+      min-height: 46px;
+      transition: border 0.15s ease, background 0.2s ease;
+    }
+
+    [data-theme="dark"] input,
+    [data-theme="dark"] select,
+    [data-theme="dark"] textarea {
+      background: rgba(255, 255, 255, 0.055);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: rgba(125, 125, 125, 0.48);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 52px;
+      max-height: 180px;
+    }
+
+    .custom-category {
+      display: none;
+    }
+
+    .custom-category.show {
+      display: grid;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .primary-btn, .ghost-btn, .tool-btn {
+      height: 46px;
+      border-radius: var(--radius-md);
+      font-weight: 800;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .primary-btn {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .ghost-btn {
+      padding: 0 14px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+
+    .tool-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .tool-btn {
+      background: rgba(127, 127, 127, 0.06);
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+
+    .tool-btn.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .import-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-top: 10px;
+    }
+
+    .filter-row {
+      display: grid;
+      grid-template-columns: 1fr 118px;
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+
+    .bill-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .bill-item {
+      display: grid;
+      grid-template-columns: 44px 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 18px;
+      background: rgba(127, 127, 127, 0.055);
+      border: 1px solid var(--line);
+    }
+
+    .badge {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border-radius: 16px;
+      font-weight: 900;
+      font-size: 18px;
+    }
+
+    .badge.income {
+      background: var(--soft-income);
+      color: var(--income);
+    }
+
+    .badge.expense {
+      background: var(--soft-expense);
+      color: var(--expense);
+    }
+
+    .bill-main {
+      min-width: 0;
+    }
+
+    .bill-main strong {
+      display: block;
+      font-size: 15px;
+      line-height: 1.3;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bill-main span {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bill-side {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .amount {
+      font-weight: 900;
+      font-size: 16px;
+      letter-spacing: -0.03em;
+      white-space: nowrap;
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .tiny-btn {
+      min-width: 34px;
+      height: 28px;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      font-size: 12px;
+    }
+
+    .empty {
+      border: 1px dashed var(--line);
+      color: var(--muted);
+      border-radius: 18px;
+      text-align: center;
+      padding: 28px 16px;
+      line-height: 1.7;
+      font-size: 14px;
+    }
+
+    .ai-panel {
+      background:
+        linear-gradient(145deg, var(--soft-blue), transparent),
+        var(--card);
+    }
+
+    .ai-head {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+
+    .ai-tip {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .api-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 9px;
+    }
+
+    .checkbox-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      user-select: none;
+      margin: 2px 0 4px;
+    }
+
+    .checkbox-line input {
+      width: 16px;
+      min-height: 16px;
+      height: 16px;
+      padding: 0;
+      accent-color: var(--accent);
+    }
+
+    details {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 12px;
+      margin: 10px 0;
+      background: rgba(127, 127, 127, 0.035);
+    }
+
+    summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      list-style: none;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+
+    .raw-text-box {
+      min-height: 120px;
+      max-height: 260px;
+      line-height: 1.6;
+    }
+
+    .ai-action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-top: 9px;
+    }
+
+    .add-ledger-card {
+      display: none;
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: rgba(127, 127, 127, 0.055);
+    }
+
+    .add-ledger-card.show {
+      display: block;
+    }
+
+    .add-ledger-card p {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .candidate-list {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 10px;
+      max-height: 180px;
+      overflow: auto;
+    }
+
+    .candidate-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(127, 127, 127, 0.06);
+      font-size: 13px;
+    }
+
+    .candidate-item span {
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .ai-result {
+      margin-top: 12px;
+      min-height: 86px;
+      border-radius: 18px;
+      padding: 14px;
+      white-space: pre-wrap;
+      line-height: 1.7;
+      color: var(--text);
+      background: rgba(127, 127, 127, 0.055);
+      border: 1px solid var(--line);
+      font-size: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(22px + var(--safe-bottom));
+      transform: translate(-50%, 20px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 20;
+      background: var(--accent);
+      color: var(--accent-text);
+      border-radius: 999px;
+      padding: 11px 16px;
+      font-size: 13px;
+      font-weight: 750;
+      transition: all 0.22s ease;
+      box-shadow: var(--shadow);
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @media (min-width: 720px) {
+      .app { padding-top: 30px; }
+      .summary-card { padding: 28px; }
+      .panel { padding: 20px; }
+      .api-row { grid-template-columns: 1fr 150px; }
+    }
+
+    @media (max-width: 390px) {
+      .app {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+
+      .input-grid,
+      .filter-row,
+      .import-row {
+        grid-template-columns: 1fr;
+      }
+
+      .tool-grid,
+      .ai-action-row {
+        grid-template-columns: 1fr;
+      }
+
+      .balance {
+        font-size: 38px;
+      }
+
+      .bill-item {
+        grid-template-columns: 40px 1fr;
+      }
+
+      .bill-side {
+        grid-column: 2 / -1;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>极简记账本</h1>
+        <span>本地保存 · 支持导入导出 · AI 分析</span>
+      </div>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="切换深浅色">◐</button>
+    </header>
+
+    <section class="summary-card" aria-label="汇总信息">
+      <p class="summary-label">当前结余</p>
+      <h2 class="balance" id="balance">¥0.00</h2>
+
+      <div class="summary-grid">
+        <div class="mini-card">
+          <span>总收入</span>
+          <strong class="income" id="totalIncome">¥0.00</strong>
+        </div>
+        <div class="mini-card">
+          <span>总支出</span>
+          <strong class="expense" id="totalExpense">¥0.00</strong>
+        </div>
+        <div class="mini-card">
+          <span>本月支出</span>
+          <strong class="expense" id="monthExpense">¥0.00</strong>
+        </div>
+        <div class="mini-card">
+          <span>最大支出类</span>
+          <strong id="topExpenseCategory">暂无</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="新增账单">
+      <div class="panel-title">
+        <h2 id="formTitle">新增账单</h2>
+        <small id="recordCount">0 条记录</small>
+      </div>
+
+      <form class="form" id="billForm">
+        <div class="type-toggle" aria-label="收支类型">
+          <button type="button" class="pill active" data-type="expense">支出</button>
+          <button type="button" class="pill" data-type="income">收入</button>
+        </div>
+
+        <div class="input-grid">
+          <div class="field">
+            <label for="amountInput">金额</label>
+            <input id="amountInput" type="number" inputmode="decimal" step="0.01" min="0" placeholder="例如 28.5" required />
+          </div>
+
+          <div class="field">
+            <label for="dateInput">日期</label>
+            <input id="dateInput" type="date" required />
+          </div>
+
+          <div class="field">
+            <label for="categoryInput">分类</label>
+            <select id="categoryInput" required></select>
+          </div>
+
+          <div class="field custom-category" id="customCategoryWrap">
+            <label for="customCategoryInput">自定义分类</label>
+            <input id="customCategoryInput" type="text" maxlength="12" placeholder="例如 咖啡、模型材料" />
+          </div>
+
+          <div class="field">
+            <label for="payInput">方式</label>
+            <select id="payInput">
+              <option>微信</option>
+              <option>支付宝</option>
+              <option>银行卡</option>
+              <option>现金</option>
+              <option>其他</option>
+            </select>
+          </div>
+
+          <div class="field full">
+            <label for="noteInput">备注</label>
+            <textarea id="noteInput" placeholder="例如 午餐、材料费、兼职收入"></textarea>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="primary-btn" type="submit" id="submitBtn">保存账单</button>
+          <button class="ghost-btn" type="button" id="resetBtn">清空</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel" aria-label="账单列表">
+      <div class="panel-title">
+        <h2>账单明细</h2>
+        <small id="monthSummary">全部月份</small>
+      </div>
+
+      <div class="filter-row">
+        <input id="searchInput" type="search" placeholder="搜索分类、备注、方式" />
+        <select id="monthFilter">
+          <option value="all">全部月份</option>
+        </select>
+      </div>
+
+      <div class="bill-list" id="billList"></div>
+    </section>
+
+    <details class="tools-toggle">
+      <summary>更多工具</summary>
+      <div class="tools-content">
+    <section class="panel" aria-label="导入导出">
+      <div class="panel-title">
+        <h2>数据管理</h2>
+        <small>导入导出</small>
+      </div>
+
+      <div class="tool-grid">
+        <button class="tool-btn" id="exportJsonBtn" type="button">导出 JSON</button>
+        <button class="tool-btn" id="exportCsvBtn" type="button">导出 CSV</button>
+        <button class="tool-btn primary" id="importBtn" type="button">导入账单</button>
+        <button class="tool-btn" id="clearAllBtn" type="button">清空全部</button>
+      </div>
+
+      <div class="import-row">
+        <select id="importMode">
+          <option value="merge">导入时合并现有账单</option>
+          <option value="replace">导入时覆盖现有账单</option>
+        </select>
+        <input class="hidden" id="importFile" type="file" accept=".json,.csv,application/json,text/csv" />
+      </div>
+    </section>
+    <section class="panel ai-panel" aria-label="AI分析">
+      <div class="panel-title">
+        <h2>AI分析</h2>
+        <small>整理 / 分析</small>
+      </div>
+
+      <div class="field full">
+        <label for="rawTextInput">随手粘贴区</label>
+        <textarea id="rawTextInput" class="raw-text-box" placeholder="把聊天记录、消费流水、杂乱备注、手打账单都放这里，AI 会帮你整理成清爽版本。"></textarea>
+      </div>
+
+      <div class="ai-action-row">
+        <button class="tool-btn primary" id="organizeTextBtn" type="button">整理文字</button>
+        <button class="tool-btn" id="clearRawTextBtn" type="button">清空文字</button>
+      </div>
+
+      <div class="ai-action-row">
+        <button class="primary-btn" id="analyzeBtn" type="button">分析现有账单</button>
+        <button class="tool-btn" id="copyAiResultBtn" type="button">复制结果</button>
+      </div>
+
+      <div class="add-ledger-card" id="addLedgerCard">
+        <p id="addLedgerTip">识别到账单，是否加入到整体账单中？</p>
+        <div class="candidate-list" id="candidateList"></div>
+        <div class="ai-action-row">
+          <button class="tool-btn primary" id="confirmAddLedgerBtn" type="button">加入账单</button>
+          <button class="tool-btn" id="cancelAddLedgerBtn" type="button">先不加入</button>
+        </div>
+      </div>
+
+      <details>
+        <summary>API 设置</summary>
+        <div class="api-row" style="margin-top: 12px;">
+          <input id="apiKeyInput" type="password" placeholder="填写 API Key" autocomplete="off" />
+          <label class="checkbox-line" style="margin: 0;">
+            <input id="saveKeyInput" type="checkbox" />
+            <span>保存到本机</span>
+          </label>
+        </div>
+
+        <div class="input-grid" style="margin-top: 12px;">
+          <div class="field full">
+            <label for="endpointInput">接口地址</label>
+            <input id="endpointInput" value="https://api.deepseek.com/chat/completions" />
+          </div>
+          <div class="field">
+            <label for="modelInput">模型</label>
+            <select id="modelInput">
+              <option value="deepseek-v4-flash">deepseek-v4-flash</option>
+              <option value="deepseek-v4-pro">deepseek-v4-pro</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="analysisRange">分析范围</label>
+            <select id="analysisRange">
+              <option value="all">全部账单</option>
+              <option value="month">当前筛选月份</option>
+              <option value="latest50">最近 50 条</option>
+            </select>
+          </div>
+        </div>
+      </details>
+
+      <div class="ai-result" id="aiResult">这里会显示轻松版账单小总结。</div>
+    </section>
+      </div>
+    </details>
+
+  </main>
+
+  <div class="toast" id="toast">已保存</div>
+
+  <script>
+    const STORAGE_KEY = "minimal_ledger_records_v1";
+    const THEME_KEY = "minimal_ledger_theme_v1";
+    const CUSTOM_CATEGORIES_KEY = "minimal_ledger_custom_categories_v1";
+    const DEEPSEEK_KEY = "minimal_ledger_deepseek_key_v1";
+
+    const defaultCategories = {
+      expense: ["麻将", "餐饮", "交通", "购物", "学习", "住宿", "娱乐", "材料", "其他"],
+      income: ["麻将", "工资", "兼职", "奖金", "报销", "转账", "其他"]
+    };
+
+    let records = loadRecords();
+    let customCategories = loadCustomCategories();
+    let currentType = "expense";
+    let editingId = null;
+    let pendingAiRecords = [];
+
+    const $ = (id) => document.getElementById(id);
+
+    const els = {
+      themeBtn: $("themeBtn"),
+      form: $("billForm"),
+      formTitle: $("formTitle"),
+      submitBtn: $("submitBtn"),
+      resetBtn: $("resetBtn"),
+      amount: $("amountInput"),
+      date: $("dateInput"),
+      category: $("categoryInput"),
+      customCategoryWrap: $("customCategoryWrap"),
+      customCategory: $("customCategoryInput"),
+      pay: $("payInput"),
+      note: $("noteInput"),
+      balance: $("balance"),
+      income: $("totalIncome"),
+      expense: $("totalExpense"),
+      monthExpense: $("monthExpense"),
+      topExpenseCategory: $("topExpenseCategory"),
+      list: $("billList"),
+      count: $("recordCount"),
+      search: $("searchInput"),
+      monthFilter: $("monthFilter"),
+      monthSummary: $("monthSummary"),
+      toast: $("toast"),
+      exportJsonBtn: $("exportJsonBtn"),
+      exportCsvBtn: $("exportCsvBtn"),
+      importBtn: $("importBtn"),
+      importFile: $("importFile"),
+      importMode: $("importMode"),
+      clearAllBtn: $("clearAllBtn"),
+      apiKey: $("apiKeyInput"),
+      saveKey: $("saveKeyInput"),
+      endpoint: $("endpointInput"),
+      model: $("modelInput"),
+      analysisRange: $("analysisRange"),
+      analyzeBtn: $("analyzeBtn"),
+      aiResult: $("aiResult"),
+      rawText: $("rawTextInput"),
+      organizeTextBtn: $("organizeTextBtn"),
+      clearRawTextBtn: $("clearRawTextBtn"),
+      copyAiResultBtn: $("copyAiResultBtn"),
+      addLedgerCard: $("addLedgerCard"),
+      addLedgerTip: $("addLedgerTip"),
+      candidateList: $("candidateList"),
+      confirmAddLedgerBtn: $("confirmAddLedgerBtn"),
+      cancelAddLedgerBtn: $("cancelAddLedgerBtn")
+    };
+
+    init();
+
+    function init() {
+      setToday();
+      applySavedTheme();
+      loadSavedApiKey();
+      renderCategoryOptions();
+      renderAll();
+
+      document.querySelectorAll(".pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          currentType = btn.dataset.type;
+          document.querySelectorAll(".pill").forEach((item) => item.classList.remove("active"));
+          btn.classList.add("active");
+          renderCategoryOptions();
+        });
+      });
+
+      els.themeBtn.addEventListener("click", toggleTheme);
+      els.form.addEventListener("submit", handleSubmit);
+      els.resetBtn.addEventListener("click", resetForm);
+      els.search.addEventListener("input", renderList);
+      els.monthFilter.addEventListener("change", () => {
+        renderSummary();
+        renderList();
+      });
+
+      els.category.addEventListener("change", toggleCustomCategoryInput);
+      els.exportJsonBtn.addEventListener("click", exportJson);
+      els.exportCsvBtn.addEventListener("click", exportCsv);
+      els.importBtn.addEventListener("click", () => els.importFile.click());
+      els.importFile.addEventListener("change", handleImportFile);
+      els.clearAllBtn.addEventListener("click", clearAllRecords);
+      els.analyzeBtn.addEventListener("click", analyzeWithDeepSeek);
+      els.organizeTextBtn.addEventListener("click", organizeRawTextWithAi);
+      els.clearRawTextBtn.addEventListener("click", () => {
+        els.rawText.value = "";
+        hideAddLedgerCard();
+        showToast("文字已清空");
+      });
+      els.copyAiResultBtn.addEventListener("click", copyAiResult);
+      els.confirmAddLedgerBtn.addEventListener("click", addPendingAiRecordsToLedger);
+      els.cancelAddLedgerBtn.addEventListener("click", hideAddLedgerCard);
+      els.saveKey.addEventListener("change", handleApiKeyStorage);
+      els.apiKey.addEventListener("input", handleApiKeyStorage);
+    }
+
+    function loadRecords() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        return raw.map(normalizeRecord).filter(Boolean);
+      } catch {
+        return [];
+      }
+    }
+
+    function loadCustomCategories() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CUSTOM_CATEGORIES_KEY)) || {};
+        return {
+          expense: Array.isArray(saved.expense) ? saved.expense : [],
+          income: Array.isArray(saved.income) ? saved.income : []
+        };
+      } catch {
+        return { expense: [], income: [] };
+      }
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function saveCustomCategories() {
+      localStorage.setItem(CUSTOM_CATEGORIES_KEY, JSON.stringify(customCategories));
+    }
+
+    function setToday() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, "0");
+      const dd = String(today.getDate()).padStart(2, "0");
+      els.date.value = `${yyyy}-${mm}-${dd}`;
+    }
+
+    function applySavedTheme() {
+      const saved = localStorage.getItem(THEME_KEY);
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const theme = saved || (prefersDark ? "dark" : "light");
+      document.documentElement.dataset.theme = theme;
+      els.themeBtn.textContent = theme === "dark" ? "☀" : "◐";
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+      const next = current === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem(THEME_KEY, next);
+      els.themeBtn.textContent = next === "dark" ? "☀" : "◐";
+    }
+
+    function getCategories(type) {
+      const merged = [...defaultCategories[type], ...customCategories[type]];
+      return [...new Set(merged.filter(Boolean))];
+    }
+
+    function renderCategoryOptions(selected = "") {
+      const options = getCategories(currentType);
+      const currentSelected = selected && !options.includes(selected) ? "custom" : selected;
+
+      els.category.innerHTML =
+        options.map((item) => `<option value="${escapeAttr(item)}" ${item === currentSelected ? "selected" : ""}>${escapeHtml(item)}</option>`).join("") +
+        `<option value="custom" ${currentSelected === "custom" ? "selected" : ""}>自定义分类</option>`;
+
+      if (selected && currentSelected === "custom") {
+        els.customCategory.value = selected;
+      } else if (!editingId) {
+        els.customCategory.value = "";
+      }
+
+      toggleCustomCategoryInput();
+    }
+
+    function toggleCustomCategoryInput() {
+      const isCustom = els.category.value === "custom";
+      els.customCategoryWrap.classList.toggle("show", isCustom);
+      if (isCustom) {
+        setTimeout(() => els.customCategory.focus(), 50);
+      }
+    }
+
+    function getFinalCategory() {
+      if (els.category.value !== "custom") return els.category.value;
+      const value = els.customCategory.value.trim();
+      if (!value) return "";
+      addCustomCategory(currentType, value);
+      return value;
+    }
+
+    function addCustomCategory(type, value) {
+      const clean = value.trim();
+      if (!clean || defaultCategories[type].includes(clean)) return;
+      if (!customCategories[type].includes(clean)) {
+        customCategories[type].unshift(clean);
+        customCategories[type] = customCategories[type].slice(0, 30);
+        saveCustomCategories();
+      }
+    }
+
+    function handleSubmit(event) {
+      event.preventDefault();
+
+      const amount = Number(els.amount.value);
+      if (!amount || amount <= 0) {
+        showToast("请输入正确金额");
+        return;
+      }
+
+      const category = getFinalCategory();
+      if (!category) {
+        showToast("请输入自定义分类");
+        return;
+      }
+
+      const payload = {
+        id: editingId || cryptoId(),
+        type: currentType,
+        amount: round2(amount),
+        date: els.date.value,
+        category,
+        pay: els.pay.value,
+        note: els.note.value.trim(),
+        updatedAt: Date.now()
+      };
+
+      if (editingId) {
+        records = records.map((item) => item.id === editingId ? payload : item);
+        showToast("已更新账单");
+      } else {
+        records.unshift(payload);
+        showToast("已保存账单");
+      }
+
+      saveRecords();
+      resetForm();
+      renderAll();
+    }
+
+    function cryptoId() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return `id_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+    }
+
+    function resetForm() {
+      editingId = null;
+      currentType = "expense";
+
+      document.querySelectorAll(".pill").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.type === "expense");
+      });
+
+      els.formTitle.textContent = "新增账单";
+      els.submitBtn.textContent = "保存账单";
+      els.amount.value = "";
+      els.note.value = "";
+      els.pay.value = "微信";
+      els.customCategory.value = "";
+      setToday();
+      renderCategoryOptions();
+    }
+
+    function renderAll() {
+      renderSummary();
+      renderMonthFilter();
+      renderList();
+    }
+
+    function getCurrentMonth() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function getFilteredRecords() {
+      const keyword = els.search.value.trim().toLowerCase();
+      const month = els.monthFilter.value;
+
+      return records
+        .filter((item) => month === "all" || item.date.startsWith(month))
+        .filter((item) => {
+          if (!keyword) return true;
+          return [item.category, item.pay, item.note, item.date, item.type === "income" ? "收入" : "支出"]
+            .join(" ")
+            .toLowerCase()
+            .includes(keyword);
+        })
+        .sort((a, b) => new Date(b.date) - new Date(a.date) || b.updatedAt - a.updatedAt);
+    }
+
+    function renderSummary() {
+      const totalIncome = sumBy(records, (item) => item.type === "income" ? Number(item.amount) : 0);
+      const totalExpense = sumBy(records, (item) => item.type === "expense" ? Number(item.amount) : 0);
+      const balance = totalIncome - totalExpense;
+
+      const selectedMonth = els.monthFilter.value !== "all" ? els.monthFilter.value : getCurrentMonth();
+      const monthExpense = sumBy(records, (item) => {
+        return item.type === "expense" && item.date.startsWith(selectedMonth) ? Number(item.amount) : 0;
+      });
+
+      const expenseMap = {};
+      records.forEach((item) => {
+        if (item.type !== "expense") return;
+        expenseMap[item.category] = (expenseMap[item.category] || 0) + Number(item.amount);
+      });
+
+      const topCategory = Object.entries(expenseMap).sort((a, b) => b[1] - a[1])[0];
+
+      els.balance.textContent = money(balance);
+      els.income.textContent = money(totalIncome);
+      els.expense.textContent = money(totalExpense);
+      els.monthExpense.textContent = money(monthExpense);
+      els.topExpenseCategory.textContent = topCategory ? `${topCategory[0]} ${money(topCategory[1])}` : "暂无";
+      els.count.textContent = `${records.length} 条记录`;
+    }
+
+    function renderMonthFilter() {
+      const months = [...new Set(records.map((item) => item.date.slice(0, 7)))].sort().reverse();
+      const currentValue = els.monthFilter.value || "all";
+
+      els.monthFilter.innerHTML =
+        `<option value="all">全部月份</option>` +
+        months.map((month) => `<option value="${month}">${month}</option>`).join("");
+
+      if (months.includes(currentValue) || currentValue === "all") {
+        els.monthFilter.value = currentValue;
+      }
+    }
+
+    function renderList() {
+      const data = getFilteredRecords();
+      els.monthSummary.textContent = els.monthFilter.value === "all" ? "全部月份" : els.monthFilter.value;
+
+      if (!data.length) {
+        els.list.innerHTML = `<div class="empty">暂无账单记录<br>从上方添加第一条收支明细</div>`;
+        return;
+      }
+
+      els.list.innerHTML = data.map((item) => {
+        const sign = item.type === "income" ? "+" : "-";
+        const title = item.note || item.category;
+        const detail = `${item.date} · ${item.category} · ${item.pay}`;
+        return `
+          <article class="bill-item">
+            <div class="badge ${item.type}">${item.type === "income" ? "入" : "出"}</div>
+            <div class="bill-main">
+              <strong>${escapeHtml(title)}</strong>
+              <span>${escapeHtml(detail)}</span>
+            </div>
+            <div class="bill-side">
+              <div class="amount ${item.type}">${sign}${money(item.amount)}</div>
+              <div class="row-actions">
+                <button class="tiny-btn" type="button" onclick="editRecord('${item.id}')">编辑</button>
+                <button class="tiny-btn" type="button" onclick="deleteRecord('${item.id}')">删除</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    window.editRecord = function(id) {
+      const item = records.find((record) => record.id === id);
+      if (!item) return;
+
+      editingId = id;
+      currentType = item.type;
+
+      document.querySelectorAll(".pill").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.type === currentType);
+      });
+
+      const allCategories = getCategories(currentType);
+      renderCategoryOptions(allCategories.includes(item.category) ? item.category : "custom");
+
+      if (!allCategories.includes(item.category)) {
+        els.category.value = "custom";
+        els.customCategory.value = item.category;
+        toggleCustomCategoryInput();
+      }
+
+      els.amount.value = item.amount;
+      els.date.value = item.date;
+      els.pay.value = item.pay;
+      els.note.value = item.note || "";
+      els.formTitle.textContent = "编辑账单";
+      els.submitBtn.textContent = "保存修改";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.deleteRecord = function(id) {
+      const item = records.find((record) => record.id === id);
+      if (!item) return;
+
+      const ok = confirm(`确定删除这条账单？\n${item.category} ${money(item.amount)}`);
+      if (!ok) return;
+
+      records = records.filter((record) => record.id !== id);
+      saveRecords();
+      if (editingId === id) resetForm();
+      renderAll();
+      showToast("已删除");
+    };
+
+    function clearAllRecords() {
+      if (!records.length) {
+        showToast("暂无可清空账单");
+        return;
+      }
+      const ok = confirm("确定清空全部账单？建议先导出 JSON 备份。");
+      if (!ok) return;
+      records = [];
+      saveRecords();
+      resetForm();
+      renderAll();
+      showToast("已清空");
+    }
+
+    function exportJson() {
+      const data = {
+        app: "极简记账本",
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        records
+      };
+      downloadFile(`账单备份_${dateStamp()}.json`, JSON.stringify(data, null, 2), "application/json;charset=utf-8");
+      showToast("JSON 已导出");
+    }
+
+    function exportCsv() {
+      const header = ["date", "type", "category", "amount", "pay", "note"];
+      const lines = [header.join(",")];
+
+      records
+        .slice()
+        .sort((a, b) => new Date(b.date) - new Date(a.date))
+        .forEach((item) => {
+          lines.push([
+            item.date,
+            item.type === "income" ? "收入" : "支出",
+            item.category,
+            item.amount,
+            item.pay,
+            item.note || ""
+          ].map(csvEscape).join(","));
+        });
+
+      downloadFile(`账单明细_${dateStamp()}.csv`, "\ufeff" + lines.join("\n"), "text/csv;charset=utf-8");
+      showToast("CSV 已导出");
+    }
+
+    function downloadFile(filename, content, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    async function handleImportFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      try {
+        const text = await file.text();
+        const imported = file.name.toLowerCase().endsWith(".csv") ? parseCsvRecords(text) : parseJsonRecords(text);
+
+        if (!imported.length) {
+          showToast("没有识别到账单");
+          return;
+        }
+
+        const normalized = imported.map(normalizeRecord).filter(Boolean);
+        if (!normalized.length) {
+          showToast("账单格式不正确");
+          return;
+        }
+
+        normalized.forEach((item) => addCustomCategory(item.type, item.category));
+
+        if (els.importMode.value === "replace") {
+          records = normalized;
+        } else {
+          const existingIds = new Set(records.map((item) => item.id));
+          const merged = [...records];
+          normalized.forEach((item) => {
+            if (existingIds.has(item.id)) {
+              item.id = cryptoId();
+            }
+            merged.push(item);
+          });
+          records = merged;
+        }
+
+        saveRecords();
+        renderAll();
+        showToast(`已导入 ${normalized.length} 条`);
+      } catch (error) {
+        console.error(error);
+        showToast("导入失败，请检查文件");
+      } finally {
+        event.target.value = "";
+      }
+    }
+
+    function parseJsonRecords(text) {
+      const json = JSON.parse(text);
+      if (Array.isArray(json)) return json;
+      if (Array.isArray(json.records)) return json.records;
+      throw new Error("Invalid JSON");
+    }
+
+    function parseCsvRecords(text) {
+      const rows = parseCsv(text.replace(/^\ufeff/, ""));
+      if (rows.length < 2) return [];
+
+      const header = rows[0].map((item) => item.trim().toLowerCase());
+      return rows.slice(1).filter((row) => row.some(Boolean)).map((row) => {
+        const obj = {};
+        header.forEach((key, index) => obj[key] = row[index] || "");
+        return {
+          date: obj.date || obj["日期"],
+          type: obj.type || obj["类型"],
+          category: obj.category || obj["分类"],
+          amount: obj.amount || obj["金额"],
+          pay: obj.pay || obj["方式"],
+          note: obj.note || obj["备注"]
+        };
+      });
+    }
+
+    function parseCsv(text) {
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        const next = text[i + 1];
+
+        if (char === '"' && inQuotes && next === '"') {
+          cell += '"';
+          i++;
+        } else if (char === '"') {
+          inQuotes = !inQuotes;
+        } else if (char === "," && !inQuotes) {
+          row.push(cell);
+          cell = "";
+        } else if ((char === "\n" || char === "\r") && !inQuotes) {
+          if (char === "\r" && next === "\n") i++;
+          row.push(cell);
+          rows.push(row);
+          row = [];
+          cell = "";
+        } else {
+          cell += char;
+        }
+      }
+
+      if (cell || row.length) {
+        row.push(cell);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function normalizeRecord(item) {
+      if (!item || typeof item !== "object") return null;
+
+      const typeText = String(item.type || "").trim();
+      const type = typeText === "income" || typeText === "收入" ? "income" :
+                   typeText === "expense" || typeText === "支出" ? "expense" : "";
+
+      const amount = round2(Number(item.amount));
+      const date = String(item.date || "").slice(0, 10);
+      const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date);
+      const category = String(item.category || "其他").trim() || "其他";
+
+      if (!type || !amount || amount <= 0 || !validDate) return null;
+
+      return {
+        id: item.id || cryptoId(),
+        type,
+        amount,
+        date,
+        category,
+        pay: String(item.pay || "其他").trim() || "其他",
+        note: String(item.note || "").trim(),
+        updatedAt: Number(item.updatedAt) || Date.now()
+      };
+    }
+
+
+    async function callAi(messages, maxTokens = 1200) {
+      const apiKey = els.apiKey.value.trim();
+      if (!apiKey) {
+        showToast("请先填写 API Key");
+        return "";
+      }
+
+      handleApiKeyStorage();
+
+      const endpoint = els.endpoint.value.trim() || "https://api.deepseek.com/chat/completions";
+      const model = els.model.value;
+
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model,
+          messages,
+          thinking: { type: "disabled" },
+          stream: false,
+          max_tokens: maxTokens
+        })
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        const msg = data?.error?.message || data?.message || `请求没有接上：${response.status}`;
+        throw new Error(msg);
+      }
+
+      const content = data?.choices?.[0]?.message?.content;
+      if (!content) throw new Error("暂时没有获取到整理内容");
+      return content.trim();
+    }
+
+    async function organizeRawTextWithAi() {
+      const raw = els.rawText.value.trim();
+      if (!raw) {
+        showToast("先粘贴或输入文字");
+        return;
+      }
+
+      hideAddLedgerCard();
+      els.organizeTextBtn.disabled = true;
+      els.organizeTextBtn.textContent = "整理中";
+      els.aiResult.textContent = "正在把这堆文字捋顺……";
+
+      try {
+        const content = await callAi([
+          {
+            role: "system",
+            content: "你是一个清爽、积极、有趣的信息整理助手。请把用户的大段文字整理成易读内容，不编造，不夸张，少废话。若原文包含账单，请提取为结构化 JSON。语气自然轻松，不使用批评、焦虑、亏损、异常、问题、浪费等负面表达。"
+          },
+          {
+            role: "user",
+            content:
+`请整理下面这段文字，并尽量识别里面能加入记账本的账单。
+
+输出格式必须这样：
+先输出一段简短、清爽、好复制的整理结果。
+然后另起一行输出：
+---BILL_JSON_START---
+再输出 JSON 数组。
+最后输出：
+---BILL_JSON_END---
+
+JSON 数组规则：
+1. 只提取原文里明确出现或可直接判断的账单。
+2. 每条格式为：{"date":"YYYY-MM-DD","type":"expense或income","category":"分类","amount":数字,"pay":"方式","note":"备注"}
+3. 日期不明确时用今天：${getTodayString()}。
+4. 收入/支出不明确时，按常识判断；仍无法判断就不要加入 JSON。
+5. 分类优先使用：麻将、餐饮、交通、购物、学习、住宿、娱乐、材料、工资、兼职、奖金、报销、转账、其他。
+6. 如果没有可加入账单，JSON 输出空数组 []。
+7. 不要编造原文没有的金额。
+
+原文：
+${raw}`
+          }
+        ], 1400);
+
+        const parsed = splitAiBillJson(content);
+        els.aiResult.textContent = parsed.displayText || "整理好了，但这段文字里暂时没有提取到账单。";
+        pendingAiRecords = parsed.records;
+
+        if (pendingAiRecords.length) {
+          showAddLedgerCard(pendingAiRecords);
+        } else {
+          hideAddLedgerCard();
+        }
+
+        showToast("整理完成");
+      } catch (error) {
+        console.error(error);
+        els.aiResult.textContent =
+          "AI 暂时没接上：\n" +
+          (error.message || "暂时没有拿到返回内容") +
+          "\n\n可以检查 API Key、网络，或把文件放到本地静态服务器里打开。";
+        showToast("AI 暂时没接上");
+      } finally {
+        els.organizeTextBtn.disabled = false;
+        els.organizeTextBtn.textContent = "整理文字";
+      }
+    }
+
+    async function analyzeWithDeepSeek() {
+      hideAddLedgerCard();
+      if (!records.length) {
+        showToast("暂无账单可分析");
+        return;
+      }
+
+      const apiKey = els.apiKey.value.trim();
+      if (!apiKey) {
+        showToast("请先填写 API Key");
+        return;
+      }
+
+      handleApiKeyStorage();
+
+      const rangeRecords = getAnalysisRecords();
+
+      els.analyzeBtn.disabled = true;
+      els.analyzeBtn.textContent = "分析中";
+      els.aiResult.textContent = "正在整理账单，请稍候……";
+
+      const prompt = buildAnalysisPrompt(rangeRecords);
+
+      try {
+        const content = await callAi([
+          {
+            role: "system",
+            content: "你是一个积极、轻松、有趣的个人记账分析助手。请只基于用户提供的账单数据分析，不编造不存在的账单。输出中文，简短清楚，用词乐观，不使用批评、焦虑、亏损、异常、问题、浪费等负面表达。"
+          },
+          {
+            role: "user",
+            content: prompt
+          }
+        ], 1000);
+
+        els.aiResult.textContent = content;
+        showToast("分析完成");
+      } catch (error) {
+        console.error(error);
+        els.aiResult.textContent =
+          "AI 暂时没接上：\n" +
+          (error.message || "暂时没有拿到返回内容") +
+          "\n\n可以检查 API Key、网络，或把文件放到本地静态服务器里打开。";
+        showToast("AI 暂时没接上");
+      } finally {
+        els.analyzeBtn.disabled = false;
+        els.analyzeBtn.textContent = "分析账单";
+      }
+    }
+
+
+    function splitAiBillJson(content) {
+      const start = "---BILL_JSON_START---";
+      const end = "---BILL_JSON_END---";
+      const startIndex = content.indexOf(start);
+      const endIndex = content.indexOf(end);
+
+      let displayText = content.trim();
+      let recordsFromAi = [];
+
+      if (startIndex !== -1 && endIndex !== -1 && endIndex > startIndex) {
+        displayText = content.slice(0, startIndex).trim();
+        const jsonText = content.slice(startIndex + start.length, endIndex).trim();
+        try {
+          const parsed = JSON.parse(jsonText);
+          if (Array.isArray(parsed)) {
+            recordsFromAi = parsed.map(normalizeRecord).filter(Boolean);
+          }
+        } catch (error) {
+          console.warn("AI JSON parse failed", error);
+        }
+      }
+
+      recordsFromAi.forEach((item) => {
+        item.id = cryptoId();
+        item.updatedAt = Date.now();
+      });
+
+      return { displayText, records: recordsFromAi };
+    }
+
+    function showAddLedgerCard(candidates) {
+      pendingAiRecords = candidates;
+
+      els.addLedgerTip.textContent = `识别到 ${candidates.length} 条账单，是否加入到整体账单中？`;
+      els.candidateList.innerHTML = candidates.map((item) => {
+        const typeText = item.type === "income" ? "收入" : "支出";
+        const sign = item.type === "income" ? "+" : "-";
+        return `
+          <div class="candidate-item">
+            <b>${escapeHtml(item.date)} · ${escapeHtml(item.category)} · ${escapeHtml(typeText)}</b>
+            <span>${sign}${money(item.amount)}</span>
+          </div>
+        `;
+      }).join("");
+
+      els.addLedgerCard.classList.add("show");
+    }
+
+    function hideAddLedgerCard() {
+      pendingAiRecords = [];
+      els.candidateList.innerHTML = "";
+      els.addLedgerCard.classList.remove("show");
+    }
+
+    function addPendingAiRecordsToLedger() {
+      if (!pendingAiRecords.length) {
+        showToast("暂无可加入账单");
+        return;
+      }
+
+      pendingAiRecords.forEach((item) => {
+        item.id = cryptoId();
+        item.updatedAt = Date.now();
+        addCustomCategory(item.type, item.category);
+      });
+
+      records = [...pendingAiRecords, ...records];
+      saveRecords();
+      saveCustomCategories();
+      renderAll();
+      hideAddLedgerCard();
+      showToast("已加入账单明细");
+      document.querySelector('[aria-label="账单列表"]').scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    async function copyAiResult() {
+      const text = els.aiResult.textContent.trim();
+      if (!text) {
+        showToast("暂无可复制内容");
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("已复制");
+      } catch {
+        showToast("复制失败，可手动选中文字");
+      }
+    }
+
+    function getTodayString() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, "0");
+      const dd = String(today.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function getAnalysisRecords() {
+      const range = els.analysisRange.value;
+      if (range === "month" && els.monthFilter.value !== "all") {
+        return records.filter((item) => item.date.startsWith(els.monthFilter.value));
+      }
+      if (range === "latest50") {
+        return records
+          .slice()
+          .sort((a, b) => new Date(b.date) - new Date(a.date) || b.updatedAt - a.updatedAt)
+          .slice(0, 50);
+      }
+      return records;
+    }
+
+    function buildAnalysisPrompt(data) {
+      const summary = summarizeForAi(data);
+      const compactRecords = data.map((item) => ({
+        日期: item.date,
+        类型: item.type === "income" ? "收入" : "支出",
+        分类: item.category,
+        金额: item.amount,
+        方式: item.pay,
+        备注: item.note || ""
+      }));
+
+      return `
+请帮我整理并分析以下个人账单。
+
+要求：
+1. 先给一句轻松有趣的总体结论，语气积极。
+2. 简短列出收入、支出、结余、主要支出分类。
+3. 用“今日小发现”或“账单小亮点”的方式整理值得关注的消费习惯，避免负面用语。
+4. 给出 3 条轻松可执行的小建议，像朋友提醒一样自然。
+5. 不要编造账单，不要输出太长，总字数尽量控制在 200 字以内。
+
+汇总：
+${JSON.stringify(summary, null, 2)}
+
+账单明细：
+${JSON.stringify(compactRecords, null, 2)}
+      `.trim();
+    }
+
+    function summarizeForAi(data) {
+      const income = sumBy(data, (item) => item.type === "income" ? item.amount : 0);
+      const expense = sumBy(data, (item) => item.type === "expense" ? item.amount : 0);
+      const byCategory = {};
+
+      data.forEach((item) => {
+        const key = `${item.type === "income" ? "收入" : "支出"}-${item.category}`;
+        byCategory[key] = round2((byCategory[key] || 0) + Number(item.amount));
+      });
+
+      return {
+        记录数: data.length,
+        总收入: round2(income),
+        总支出: round2(expense),
+        结余: round2(income - expense),
+        分类汇总: byCategory
+      };
+    }
+
+    function loadSavedApiKey() {
+      const saved = localStorage.getItem(DEEPSEEK_KEY);
+      if (saved) {
+        els.apiKey.value = saved;
+        els.saveKey.checked = true;
+      }
+    }
+
+    function handleApiKeyStorage() {
+      if (els.saveKey.checked && els.apiKey.value.trim()) {
+        localStorage.setItem(DEEPSEEK_KEY, els.apiKey.value.trim());
+      } else if (!els.saveKey.checked) {
+        localStorage.removeItem(DEEPSEEK_KEY);
+      }
+    }
+
+    function sumBy(list, getter) {
+      return round2(list.reduce((sum, item) => sum + Number(getter(item) || 0), 0));
+    }
+
+    function round2(value) {
+      return Math.round((Number(value) || 0) * 100) / 100;
+    }
+
+    function money(value) {
+      const num = Number(value) || 0;
+      return `¥${num.toLocaleString("zh-CN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      })}`;
+    }
+
+    function csvEscape(value) {
+      const text = String(value ?? "");
+      if (/[",\n\r]/.test(text)) {
+        return `"${text.replaceAll('"', '""')}"`;
+      }
+      return text;
+    }
+
+    function dateStamp() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mi = String(now.getMinutes()).padStart(2, "0");
+      return `${yyyy}${mm}${dd}_${hh}${mi}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replaceAll("`", "&#096;");
+    }
+
+    let toastTimer = null;
+    function showToast(text) {
+      clearTimeout(toastTimer);
+      els.toast.textContent = text;
+      els.toast.classList.add("show");
+      toastTimer = setTimeout(() => els.toast.classList.remove("show"), 1600);
+    }
+  </script>
+</body>
+</html>
